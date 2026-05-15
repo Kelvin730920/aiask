@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三 AI 回答比較器</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #19233f;
+      --text: #eef3ff;
+      --muted: #a9b5d1;
+      --accent: #7c9cff;
+      --accent-2: #59d0ff;
+      --success: #18c37e;
+      --error: #ff6b81;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top, #172447 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1200px, calc(100% - 32px));
+      margin: 32px auto 60px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 42px);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .composer {
+      background: rgba(18, 26, 48, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      margin: 24px 0;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: none;
+      outline: none;
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tip {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    button {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(91, 151, 255, 0.28);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(18, 26, 48, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-height: 430px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .ai-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .gemini { background: #59d0ff; }
+    .chatgpt { background: #18c37e; }
+    .claude { background: #ffb84d; }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .content {
+      padding: 18px;
+      white-space: pre-wrap;
+      line-height: 1.75;
+      color: #eef3ff;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .placeholder {
+      color: var(--muted);
+    }
+
+    .ok { color: var(--success); }
+    .fail { color: var(--error); }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        min-height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>三 AI 回答比較器</h1>
+      <p class="subtitle">輸入同一個問題，讓 <strong>Gemini</strong>、<strong>ChatGPT</strong>、<strong>Claude</strong> 同時回答，直接在同一頁比較三者差異。</p>
+    </section>
+
+    <section class="composer">
+      <textarea id="prompt" placeholder="例如：請用簡單方式解釋什麼是量子電腦？"></textarea>
+      <div class="toolbar">
+        <div class="tip">建議：可輸入知識問題、文案生成、程式問題、摘要、翻譯等。</div>
+        <button id="askBtn">同時詢問三個 AI</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-header">
+          <div class="ai-title"><span class="dot gemini"></span>Gemini</div>
+          <div id="status-gemini" class="status">等待中</div>
+        </div>
+        <div id="gemini" class="content placeholder">這裡會顯示 Gemini 的回答</div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="ai-title"><span class="dot chatgpt"></span>ChatGPT</div>
+          <div id="status-chatgpt" class="status">等待中</div>
+        </div>
+        <div id="chatgpt" class="content placeholder">這裡會顯示 ChatGPT 的回答</div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="ai-title"><span class="dot claude"></span>Claude</div>
+          <div id="status-claude" class="status">等待中</div>
+        </div>
+        <div id="claude" class="content placeholder">這裡會顯示 Claude 的回答</div>
+      </article>
+    </section>
+
+    <p class="footer-note">提醒：這個頁面需要你自己的三家 API Key 才能真正運作。為了安全，API Key 應放在後端環境變數，不要直接寫在前端。</p>
+  </div>
+
+  <script>
+    const askBtn = document.getElementById('askBtn');
+    const promptInput = document.getElementById('prompt');
+
+    const panels = {
+      gemini: document.getElementById('gemini'),
+      chatgpt: document.getElementById('chatgpt'),
+      claude: document.getElementById('claude')
+    };
+
+    const statuses = {
+      gemini: document.getElementById('status-gemini'),
+      chatgpt: document.getElementById('status-chatgpt'),
+      claude: document.getElementById('status-claude')
+    };
+
+    function setLoadingState() {
+      for (const key of Object.keys(panels)) {
+        panels[key].textContent = '讀取中...';
+        panels[key].className = 'content';
+        statuses[key].textContent = '查詢中';
+        statuses[key].className = 'status';
+      }
+    }
+
+    function renderResult(key, result) {
+      panels[key].textContent = result.text;
+      panels[key].className = 'content';
+      statuses[key].textContent = result.ok ? '完成' : '失敗';
+      statuses[key].className = result.ok ? 'status ok' : 'status fail';
+    }
+
+    askBtn.addEventListener('click', async () => {
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        alert('請先輸入問題');
+        return;
+      }
+
+      askBtn.disabled = true;
+      askBtn.textContent = '查詢中...';
+      setLoadingState();
+
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || '發生錯誤');
+        }
+
+        renderResult('gemini', data.results.gemini);
+        renderResult('chatgpt', data.results.chatgpt);
+        renderResult('claude', data.results.claude);
+      } catch (error) {
+        for (const key of Object.keys(panels)) {
+          panels[key].textContent = error.message;
+          panels[key].className = 'content';
+          statuses[key].textContent = '失敗';
+          statuses[key].className = 'status fail';
+        }
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = '同時詢問三個 AI';
+      }
+    });
+  </script>
+</body>
+</html>
